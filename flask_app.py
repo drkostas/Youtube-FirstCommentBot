@@ -5,6 +5,7 @@ from flask_basicauth import BasicAuth
 from youbot import Configuration, YoutubeManager
 from youbot.yt_flaskmysql import YoutubeFlaskMySqlDatastore
 import traceback
+import hmac
 import os
 from dotenv import load_dotenv
 
@@ -120,12 +121,13 @@ def manager():
 
 @app.route("/run_accumulator", methods=["POST"])
 def run_accumulator():
+    # A scheduler calls this with the header Authorization set to "Bearer " and CRON_SECRET.
+    # ⛔ WITH NO SECRET SET, THE EXPECTED HEADER WAS "Bearer None", which anyone can send, so a
+    # copy started without CRON_SECRET ran the accumulator for every caller. An unset or empty
+    # secret now refuses every request, and the comparison takes the same time whatever it is sent.
     cron_secret = os.getenv("CRON_SECRET")
-    # Get the Authorization header from the request
-    auth_header = request.headers.get("Authorization")
-
-    # Check if the Authorization header matches the expected format
-    if not auth_header or auth_header != f"Bearer {cron_secret}":
+    auth_header = request.headers.get("Authorization") or ""
+    if not cron_secret or not hmac.compare_digest(auth_header, f"Bearer {cron_secret}"):
         return jsonify({"error": "Unauthorized"}), 401
     num_comments_to_check = request.json.get("num_comments_to_check")  # type: ignore
     try:
