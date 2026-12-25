@@ -462,7 +462,8 @@ class YoutubeManager(YoutubeApiV3):
         else:  # Otherwise, pick the oldest one (with duplicate handling)
             comment_dates = {}
             for unique_comment in unique_com_coms:
-                comment_dates[unique_comment] = parser.parse('1994-04-30T08:00:00.000000')
+                # Start older than any comment. The newest time below replaces it.
+                comment_dates[unique_comment] = parser.parse('1970-01-01T00:00:00.000000')
                 for com_data in commented_comments:
                     if com_data['comment'] == unique_comment:
                         comment_time = parser.parse(com_data['comment_time'])
